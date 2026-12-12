@@ -76,13 +76,14 @@ fn export_inner(pid: &str, aspect: &str) -> Result<(), String> {
         return Err("Chưa có clip nào để ghép.".into());
     }
     let (w, h) = if aspect == "16:9" { (1280, 720) } else { (720, 1280) };
-    let enc = ffmpeg::h264_args(&ff);
+    let candidates = ffmpeg::h264_candidates(&ff);
+    let mut enc_idx = 0usize;
     let mut parts: Vec<PathBuf> = vec![];
     for (i, (sid, rel, t0, t1)) in items.iter().enumerate() {
         progress(pid, "running", &format!("Chuẩn hóa clip {}/{} ({sid})", i + 1, items.len()), None, None);
         let src = lock().path(pid, rel);
         let size = std::fs::metadata(&src).map(|m| m.len()).unwrap_or(0);
-        let key = format!("{:x}", md5::compute(format!("{rel}|{t0}|{t1}|{w}x{h}|{size}|{}", enc.join(" "))));
+        let key = format!("{:x}", md5::compute(format!("{rel}|{t0}|{t1}|{w}x{h}|{size}")));
         let out = lock().path(pid, &format!("export/norm/{:04}-{sid}-{}.mp4", i, &key[..12]));
         if !out.exists() {
             let (dur, has_audio) = probe(&ff, &src);
@@ -106,10 +107,19 @@ fn export_inner(pid: &str, aspect: &str) -> Result<(), String> {
                 a.push(tmp.to_string_lossy().into());
                 a
             };
-            if let Err(e) = ff_ok(&ff, make(&enc)) {
-                // Retry once with only the codec and a bitrate (some encoders reject quality flags)
-                let simple = vec!["-c:v".to_string(), enc[1].clone(), "-b:v".into(), "8M".into()];
-                ff_ok(&ff, make(&simple)).map_err(|e2| format!("{e}\n{e2}"))?;
+            // Try the encoders in order; once one works, keep using it for the next clips.
+            let mut last_err = String::new();
+            loop {
+                let Some(enc) = candidates.get(enc_idx) else {
+                    return Err(format!("Không bộ mã hóa video nào chạy được. Lỗi cuối: {last_err}"));
+                };
+                match ff_ok(&ff, make(enc)) {
+                    Ok(()) => break,
+                    Err(e) => {
+                        last_err = e;
+                        enc_idx += 1;
+                    }
+                }
             }
             std::fs::rename(&tmp, &out).map_err(|e| e.to_string())?;
         }

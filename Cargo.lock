@@ -613,6 +613,7 @@ dependencies = [
  "axum",
  "chrono",
  "deunicode",
+ "flate2",
  "md5",
  "open",
  "regex",

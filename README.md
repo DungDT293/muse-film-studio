@@ -16,7 +16,7 @@ Bạn chỉ cần nhập **tiêu đề và kịch bản**. Tool sẽ làm qua 5 
 
 ## Tải về và chạy (Windows 10/11, 64-bit)
 
-1. Vào mục **[Releases](../../releases)** của repo này và tải **`MuseFilmStudio.exe`**, khoảng 90 MB.
+1. Vào mục **[Releases](../../releases)** của repo này và tải **`MuseFilmStudio.exe`**, khoảng 60 MB.
    - Nếu mục Releases chưa có bản nào: vào tab **Actions**, mở lần build mới nhất có dấu ✅, rồi tải gói ở phần **Artifacts** (cần đăng nhập GitHub).
 2. Tạo một thư mục riêng, ví dụ `D:\MuseFilmStudio\`, và đặt file `.exe` vào đó. Dữ liệu dự án sẽ được lưu trong thư mục `data` ngay cạnh file này.
 3. **Bấm đúp `MuseFilmStudio.exe`**. Một cửa sổ đen hiện lên và trình duyệt tự mở `http://127.0.0.1:8765`.
@@ -101,7 +101,7 @@ src/
   muse.rs       Kết nối API Muse của useapi.net (upload, job, chat, tải file, hạn mức)
   prompts.rs    Mọi prompt gửi cho Muse: tách nhân vật, chia shot, ảnh tham chiếu, khung hình, video
   assemble.rs   Ghép clip, cắt đầu/cuối, trộn nhạc nền
-  ffmpeg.rs     ffmpeg nhúng sẵn, tự chọn bộ mã hóa H.264 (libx264 → h264_mf → libopenh264)
+  ffmpeg.rs     ffmpeg nhúng sẵn (nén gzip), tự chọn bộ mã hóa H.264 (OpenH264 → Media Foundation → GPU)
   store.rs      Lưu dự án và cài đặt
 ui/index.html   Giao diện 5 bước
 build.rs        Nhúng ffmpeg khi biến môi trường MUSE_FFMPEG trỏ tới file ffmpeg

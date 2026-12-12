@@ -4,9 +4,23 @@ use std::process::{Command, Output};
 use std::sync::OnceLock;
 
 #[cfg(embedded_ffmpeg)]
-static EMBEDDED: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/ffmpeg.bin"));
+static EMBEDDED: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/ffmpeg.bin.gz"));
+#[cfg(embedded_ffmpeg)]
+const EMBEDDED_LEN: u64 = {
+    // MUSE_FFMPEG_LEN is set by build.rs: size of the uncompressed ffmpeg
+    let b = env!("MUSE_FFMPEG_LEN").as_bytes();
+    let mut n: u64 = 0;
+    let mut i = 0;
+    while i < b.len() {
+        n = n * 10 + (b[i] - b'0') as u64;
+        i += 1;
+    }
+    n
+};
 #[cfg(not(embedded_ffmpeg))]
 static EMBEDDED: &[u8] = &[];
+#[cfg(not(embedded_ffmpeg))]
+const EMBEDDED_LEN: u64 = 0;
 
 fn exe_name() -> &'static str {
     if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" }
@@ -16,11 +30,14 @@ pub fn path(data_root: &std::path::Path) -> Result<PathBuf, String> {
     if !EMBEDDED.is_empty() {
         let dir = data_root.join("bin");
         let p = dir.join(exe_name());
-        let ok = std::fs::metadata(&p).map(|m| m.len() == EMBEDDED.len() as u64).unwrap_or(false);
+        let ok = std::fs::metadata(&p).map(|m| m.len() == EMBEDDED_LEN).unwrap_or(false);
         if !ok {
             std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
             let tmp = dir.join("ffmpeg.tmp");
-            std::fs::write(&tmp, EMBEDDED).map_err(|e| format!("Không giải nén được ffmpeg: {e}"))?;
+            let mut raw = Vec::with_capacity(EMBEDDED_LEN as usize);
+            std::io::Read::read_to_end(&mut flate2::read::GzDecoder::new(EMBEDDED), &mut raw)
+                .map_err(|e| format!("Không giải nén được ffmpeg: {e}"))?;
+            std::fs::write(&tmp, raw).map_err(|e| format!("Không giải nén được ffmpeg: {e}"))?;
             #[cfg(unix)]
             {
                 use std::os::unix::fs::PermissionsExt;
@@ -56,25 +73,33 @@ pub fn run(ff: &PathBuf, args: &[String]) -> std::io::Result<Output> {
     c.output()
 }
 
-/// Best available H.264 encoder and its quality flags.
-/// The release build ships an LGPL ffmpeg (no libx264), so on Windows h264_mf (Media Foundation) is used.
-pub fn h264_args(ff: &PathBuf) -> Vec<String> {
-    static ENC: OnceLock<Vec<String>> = OnceLock::new();
+/// H.264 encoders to try, best first, each with its quality flags.
+/// The release build ships an LGPL ffmpeg (no libx264): OpenH264 works on every PC; Media Foundation
+/// and the GPU encoders are kept as fallbacks.
+pub fn h264_candidates(ff: &PathBuf) -> Vec<Vec<String>> {
+    static ENC: OnceLock<Vec<Vec<String>>> = OnceLock::new();
     ENC.get_or_init(|| {
         let list = run(ff, &["-hide_banner".into(), "-encoders".into()])
             .map(|o| String::from_utf8_lossy(&o.stdout).to_string())
             .unwrap_or_default();
         let has = |n: &str| list.lines().any(|l| l.split_whitespace().nth(1) == Some(n));
-        let v: Vec<&str> = if has("libx264") {
-            vec!["-c:v", "libx264", "-preset", "veryfast", "-crf", "20"]
-        } else if has("h264_mf") {
-            vec!["-c:v", "h264_mf", "-rate_control", "quality", "-quality", "80", "-b:v", "8M"]
-        } else if has("libopenh264") {
-            vec!["-c:v", "libopenh264", "-b:v", "8M"]
-        } else {
-            vec!["-c:v", "mpeg4", "-q:v", "3"]
-        };
-        v.into_iter().map(String::from).collect()
+        let mut c: Vec<Vec<&str>> = vec![];
+        if has("libx264") {
+            c.push(vec!["-c:v", "libx264", "-preset", "veryfast", "-crf", "20"]);
+        }
+        if has("libopenh264") {
+            c.push(vec!["-c:v", "libopenh264", "-b:v", "8M", "-maxrate", "10M"]);
+        }
+        if has("h264_mf") {
+            c.push(vec!["-c:v", "h264_mf", "-b:v", "8M"]);
+        }
+        for hw in ["h264_nvenc", "h264_qsv", "h264_amf"] {
+            if has(hw) {
+                c.push(vec!["-c:v", hw, "-b:v", "8M"]);
+            }
+        }
+        c.push(vec!["-c:v", "mpeg4", "-q:v", "3"]);
+        c.into_iter().map(|v| v.into_iter().map(String::from).collect()).collect()
     })
     .clone()
 }
