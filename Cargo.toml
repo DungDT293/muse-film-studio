@@ -1,0 +1,31 @@
+[package]
+name = "muse-film-studio"
+version = "1.0.0"
+edition = "2021"
+description = "Dựng phim thoại AI bằng Meta Muse (qua useapi.net)"
+license = "MIT"
+build = "build.rs"
+
+[[bin]]
+name = "MuseFilmStudio"
+path = "src/main.rs"
+
+[dependencies]
+axum = "0.7"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net"] }
+tower = { version = "0.4", features = ["util"] }
+tower-http = { version = "0.5", features = ["fs"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+ureq = { version = "2", features = ["json"] }
+regex = "1"
+chrono = "0.4"
+deunicode = "1"
+open = "5"
+md5 = "0.7"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "unwind"

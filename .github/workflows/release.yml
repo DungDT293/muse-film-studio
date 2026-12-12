@@ -1,0 +1,63 @@
+name: Build MuseFilmStudio.exe
+
+# Push a tag like v1.0.1 to publish a Release with the .exe.
+# Every push to main also builds the .exe (downloadable from the run's Artifacts).
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Download ffmpeg (LGPL static build by BtbN)
+        shell: pwsh
+        run: |
+          $url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl.zip"
+          Invoke-WebRequest $url -OutFile ffmpeg.zip
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg
+          $exe = Get-ChildItem ffmpeg -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+          "MUSE_FFMPEG=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          & $exe.FullName -hide_banner -version | Select-Object -First 1
+          & $exe.FullName -hide_banner -encoders | Select-String "264"
+
+      - name: Build
+        run: cargo build --release
+
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item target/release/MuseFilmStudio.exe dist/
+          Copy-Item README.md, LICENSE, THIRD_PARTY_NOTICES.md dist/
+          Compress-Archive -Path dist/* -DestinationPath MuseFilmStudio-windows-x64.zip
+          Get-Item dist/MuseFilmStudio.exe | Select-Object Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MuseFilmStudio-windows-x64
+          path: dist/
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Muse Film Studio ${{ github.ref_name }}
+          body: |
+            Tải **MuseFilmStudio.exe**, đặt vào một thư mục riêng (ví dụ `D:\MuseFilmStudio\`) rồi bấm đúp để chạy.
+            Không cần cài Python hay ffmpeg. Dữ liệu dự án được lưu trong thư mục `data` cạnh file .exe.
+            Xem hướng dẫn đầy đủ trong README.
+          files: |
+            dist/MuseFilmStudio.exe
+            MuseFilmStudio-windows-x64.zip

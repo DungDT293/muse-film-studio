@@ -1,6 +1,6 @@
 # Dữ liệu dự án, file video và token của bạn: không đưa lên GitHub
 data/
-.venv/
+target/
 __pycache__/
 *.pyc
 *.part
