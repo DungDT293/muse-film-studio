@@ -116,7 +116,7 @@ cargo build --release                                  # không nhúng ffmpeg (t
 MUSE_FFMPEG=/đường/dẫn/ffmpeg.exe cargo build --release  # nhúng ffmpeg vào file chạy
 ```
 
-**Phát hành bản mới:** đẩy một tag, ví dụ `git tag v1.0.1 && git push origin v1.0.1`. GitHub Actions sẽ build file `.exe` trên Windows và đăng lên mục Releases.
+**Phát hành bản mới:** tăng `version` trong `Cargo.toml` (ví dụ `1.0.1`) rồi push lên nhánh `main`. GitHub Actions sẽ build `MuseFilmStudio.exe` trên Windows và đăng lên mục Releases với tên `v1.0.1`. Push mà giữ nguyên version thì file của bản Release đó sẽ được thay bằng bản build mới.
 
 **Chạy thử không tốn lượt** bằng API giả lập:
 

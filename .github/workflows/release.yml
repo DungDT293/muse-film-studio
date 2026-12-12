@@ -1,11 +1,11 @@
 name: Build MuseFilmStudio.exe
 
-# Push a tag like v1.0.1 to publish a Release with the .exe.
-# Every push to main also builds the .exe (downloadable from the run's Artifacts).
+# Every push to main builds MuseFilmStudio.exe and publishes it as the Release "v<version>",
+# where <version> is the version in Cargo.toml. Bump that version to make a new Release;
+# pushing again with the same version replaces the files of that Release.
 on:
   push:
     branches: [main]
-    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -32,6 +32,13 @@ jobs:
           & $exe.FullName -hide_banner -version | Select-Object -First 1
           & $exe.FullName -hide_banner -encoders | Select-String "264"
 
+      - name: Read version
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches.Groups[1].Value
+          "APP_VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "Version $v"
+
       - name: Build
         run: cargo build --release
 
@@ -50,10 +57,14 @@ jobs:
           path: dist/
 
       - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          name: Muse Film Studio ${{ github.ref_name }}
+          tag_name: v${{ env.APP_VERSION }}
+          target_commitish: ${{ github.sha }}
+          name: Muse Film Studio v${{ env.APP_VERSION }}
+          make_latest: true
+          overwrite_files: true
           body: |
             Tải **MuseFilmStudio.exe**, đặt vào một thư mục riêng (ví dụ `D:\MuseFilmStudio\`) rồi bấm đúp để chạy.
             Không cần cài Python hay ffmpeg. Dữ liệu dự án được lưu trong thư mục `data` cạnh file .exe.
