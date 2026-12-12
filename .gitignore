@@ -1,0 +1,9 @@
+# Dữ liệu dự án, file video và token của bạn: không đưa lên GitHub
+data/
+.venv/
+__pycache__/
+*.pyc
+*.part
+*.tmp
+.DS_Store
+Thumbs.db

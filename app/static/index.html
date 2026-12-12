@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muse Film Studio</title>
+<style>
+:root{--bg:#f5f4f0;--panel:#fff;--ink:#1d1c1a;--muted:#6f6b63;--line:#e3e0d8;--accent:#b4451f;--accent2:#2f6b4f;--warn:#a86b00;--err:#b3261e;--r:10px}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;gap:16px;padding:10px 18px;background:var(--ink);color:#fff;position:sticky;top:0;z-index:5}
+header h1{font-size:16px;margin:0;letter-spacing:.3px}
+header .sp{flex:1}
+#quota{font-size:12px;opacity:.9}
+#pauseBanner{display:none;background:#fff3d6;color:#6a4500;padding:8px 18px;border-bottom:1px solid #f0d9a0}
+.layout{display:grid;grid-template-columns:240px 1fr;min-height:calc(100vh - 44px)}
+aside{border-right:1px solid var(--line);padding:14px;background:#fbfaf7}
+aside h3{font-size:12px;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.plist div{padding:8px 10px;border-radius:8px;cursor:pointer;margin-bottom:4px}
+.plist div:hover{background:#efece5}
+.plist div.on{background:var(--ink);color:#fff}
+.plist small{display:block;opacity:.7}
+main{padding:18px 24px;max-width:1400px}
+.steps{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.steps button{border:1px solid var(--line);background:var(--panel);padding:8px 14px;border-radius:999px;cursor:pointer;color:var(--muted)}
+.steps button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.steps button.lock{opacity:.45}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--panel);padding:7px 12px;border-radius:8px;cursor:pointer}
+button:hover{border-color:#bdb8ad}
+button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+button.ok{background:var(--accent2);border-color:var(--accent2);color:#fff}
+button.sm{padding:4px 8px;font-size:12px}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,textarea,select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff;width:100%}
+textarea{resize:vertical}
+label{font-size:12px;color:var(--muted);display:block;margin:8px 0 3px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>*{flex:0 0 auto}
+.muted{color:var(--muted)}
+.badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#eee;color:#444}
+.b-queued{background:#e8eefc;color:#2a4a9a}.b-running{background:#fff0d6;color:#8a5600}
+.b-done{background:#dcefe4;color:#1f5a3c}.b-error{background:#fbe1df;color:var(--err)}
+.b-waiting_quota{background:#f3e6ff;color:#5d2a8a}.b-idle{background:#eee;color:#666}
+.err{color:var(--err);font-size:12px;margin-top:4px;white-space:pre-wrap}
+.media img,.media video{width:100%;border-radius:8px;background:#000;display:block}
+.thumbs{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.thumbs span{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:2px 7px;cursor:pointer}
+.thumbs span.on{background:var(--ink);color:#fff}
+.ph{aspect-ratio:16/9;border:1px dashed #cfcac0;border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}
+.approved{outline:2px solid var(--accent2)}
+.shot{border-left:4px solid var(--line)}
+.scene-h{margin:18px 0 8px;font-weight:600}
+.dl{display:grid;grid-template-columns:140px 120px 1fr 30px;gap:6px;margin-top:4px}
+.chars label.c{display:inline-flex;gap:4px;align-items:center;margin-right:10px;color:var(--ink);font-size:13px}
+.chars label.c input{width:auto}
+.chars select{width:auto;font-size:12px;padding:2px 4px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:20}
+.modal .box{background:#fff;border-radius:12px;padding:18px;width:min(860px,94vw);max-height:90vh;overflow:auto}
+pre.p{white-space:pre-wrap;background:#f6f5f2;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12px}
+.sticky{position:sticky;top:52px;background:var(--bg);padding:8px 0;z-index:3}
+.log{font:12px/1.4 ui-monospace,Consolas,monospace;max-height:180px;overflow:auto;background:#f6f5f2;padding:8px;border-radius:8px}
+.prog{height:8px;background:#e7e3da;border-radius:99px;overflow:hidden}.prog i{display:block;height:100%;background:var(--accent2)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎬 Muse Film Studio</h1>
+  <span id="wstatus" class="muted" style="color:#ccc;font-size:12px"></span>
+  <span class="sp"></span>
+  <span id="quota"></span>
+  <button class="sm" onclick="openSettings()">⚙ Cài đặt</button>
+</header>
+<div id="pauseBanner"></div>
+<div class="layout">
+  <aside>
+    <button class="pri" style="width:100%;margin-bottom:12px" onclick="newProject()">＋ Phim mới</button>
+    <h3>Dự án</h3>
+    <div class="plist" id="plist"></div>
+  </aside>
+  <main id="main"><div class="card">Chọn hoặc tạo một dự án.</div></main>
+</div>
+
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+
+<script>
+let S = {settings:{}, projects:[], p:null, tab:1, dirty:{2:false,3:false}};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATUS = {idle:'Chưa tạo',queued:'Đang chờ',running:'Đang tạo',done:'Xong',error:'Lỗi',waiting_quota:'Chờ hạn mức'};
+
+async function api(method, url, body, raw){
+  const opt = {method, headers:{}};
+  if (raw){ opt.body = raw; opt.headers['Content-Type'] = raw.type || 'application/octet-stream'; }
+  else if (body !== undefined){ opt.body = JSON.stringify(body); opt.headers['Content-Type']='application/json'; }
+  const r = await fetch(url, opt);
+  let data = null; try { data = await r.json(); } catch(e) {}
+  if (!r.ok){ const m = (data && (data.detail || data.error)) || ('HTTP '+r.status); alert(m); throw new Error(m); }
+  return data;
+}
+function modal(html){ $('#modalBox').innerHTML = html; $('#modal').style.display='flex'; }
+function closeModal(){ $('#modal').style.display='none'; }
+$('#modal').addEventListener('click', e => { if (e.target.id==='modal') closeModal(); });
+
+/* ---------------------------------------------------------------- settings / header */
+async function loadSettings(){ S.settings = await api('GET','/api/settings'); if(!S.settings.has_token) openSettings(); }
+function openSettings(){
+  const s = S.settings;
+  modal(`<h3>Cài đặt</h3>
+  <label>Token API useapi.net ${s.has_token?`<span class="muted">(đã lưu: ${esc(s.token_hint)} — để trống nếu không đổi)</span>`:''}</label>
+  <input id="st_token" type="password" placeholder="user:1234-...">
+  <label>Email tài khoản Muse đã thêm vào useapi.net</label>
+  <input id="st_email" value="${esc(s.email)}">
+  <div class="row" style="gap:16px">
+   <div><label>Khung hình</label><select id="st_aspect"><option value="16:9">16:9 (YouTube ngang)</option><option value="9:16">9:16 (Shorts dọc)</option></select></div>
+   <div><label>Số job chạy cùng lúc (1–8)</label><input id="st_conc" type="number" min="1" max="8" value="${s.concurrency}" style="width:90px"></div>
+   <div><label>&nbsp;</label><label class="c" style="color:var(--ink)"><input id="st_kf" type="checkbox" style="width:auto" ${s.use_keyframe?'checked':''}> Tạo khung hình đầu trước khi làm video (giữ nhân vật tốt hơn)</label></div>
+  </div>
+  <label>Phong cách hình ảnh chung (thêm vào mọi prompt)</label>
+  <textarea id="st_style" rows="3">${esc(s.style)}</textarea>
+  <div class="row" style="margin-top:14px"><button class="pri" onclick="saveSettings()">Lưu</button><button onclick="closeModal()">Đóng</button></div>`);
+  $('#st_aspect').value = s.aspect;
+}
+async function saveSettings(){
+  S.settings = await api('PUT','/api/settings',{token:$('#st_token').value.trim(), email:$('#st_email').value.trim(),
+    aspect:$('#st_aspect').value, concurrency:+$('#st_conc').value, use_keyframe:$('#st_kf').checked, style:$('#st_style').value});
+  closeModal(); loadQuota();
+}
+async function loadQuota(){
+  const a = await api('GET','/api/account');
+  $('#quota').textContent = a.error ? '⚠ '+a.error :
+    `${a.email} · ${a.tier||''} · đã dùng ${a.percentUsed ?? '?'}% tuần · làm mới ${a.resetsAt ? new Date(a.resetsAt).toLocaleString('vi-VN') : '?'}${a.health && a.health!=='OK' ? ' · ⚠ '+a.health : ''}`;
+}
+async function loadStatus(){
+  const w = await api('GET','/api/status');
+  $('#wstatus').textContent = (w.active||w.queued) ? `đang chạy ${w.active}, chờ ${w.queued}` : '';
+  const b = $('#pauseBanner');
+  if (w.paused){ b.style.display='block'; b.innerHTML = `⏸ Tạm dừng: ${esc(w.reason)} ${w.resets_at?'Hạn mức làm mới lúc '+new Date(w.resets_at).toLocaleString('vi-VN')+'. Tool sẽ tự chạy tiếp.':''} <button class="sm" onclick="api('POST','/api/resume').then(loadStatus)">Thử chạy tiếp ngay</button>`; }
+  else b.style.display='none';
+}
+
+/* ---------------------------------------------------------------- projects */
+async function loadProjects(){
+  S.projects = await api('GET','/api/projects');
+  $('#plist').innerHTML = S.projects.map(p => `<div class="${S.p&&S.p.id===p.id?'on':''}" onclick="openProject('${p.id}')">${esc(p.title)}<small>Bước ${p.stage}/5 · ${p.done}/${p.shots} shot</small></div>`).join('') || '<span class="muted">Chưa có dự án</span>';
+}
+function newProject(){ S.p = null; S.tab = 1; renderTab(); loadProjects(); }
+async function openProject(id, tab){
+  S.p = await api('GET','/api/projects/'+id);
+  S.tab = tab || Math.min(S.p.stage, 5);
+  S.dirty = {2:false,3:false};
+  renderTab(); loadProjects();
+}
+async function refresh(){
+  if (!S.p) return;
+  const p = await api('GET','/api/projects/'+S.p.id);
+  const old = S.p; S.p = p;
+  liveUpdate(old);
+}
+
+/* ---------------------------------------------------------------- helpers */
+function badge(st){ st = st||'idle'; return `<span class="badge b-${st}">${STATUS[st]||st}</span>`; }
+function mediaURL(rel){ return `/media/${S.p.id}/${rel}`; }
+function slotOf(kind, id){
+  const p = S.p; if(!p) return null;
+  if (kind==='char') return (p.characters.find(c=>c.id===id)||{}).ref;
+  if (kind==='loc') return (p.locations.find(c=>c.id===id)||{}).ref;
+  const s = p.shots.find(s=>s.id===id); return s && s[kind];
+}
+function slotHTML(kind, id){
+  const sl = slotOf(kind, id) || {};
+  const t = (sl.selected!=null && sl.takes) ? sl.takes[sl.selected] : null;
+  let m;
+  if (t && t.file) m = kind==='video' ? `<video src="${mediaURL(t.file)}" controls preload="metadata"></video>` : `<img src="${mediaURL(t.file)}" loading="lazy">`;
+  else if (t) m = `<div class="ph">Đã tạo trên Muse nhưng chưa tải về</div>`;
+  else m = `<div class="ph">${sl.status==='running'?'⏳ Đang tạo…':sl.status==='queued'?'Đang chờ…':'Chưa có'}</div>`;
+  const thumbs = (sl.takes||[]).length>1 ? `<div class="thumbs">${sl.takes.map((x,i)=>`<span class="${i===sl.selected?'on':''}" onclick="selectTake('${kind}','${id}',${i})">Bản ${i+1}</span>`).join('')}</div>` : '';
+  return `<div class="media">${m}</div>${thumbs}<div style="margin-top:6px">${badge(sl.status)} ${sl.jobid?`<span class="muted" style="font-size:11px">${esc(sl.jobid)}</span>`:''}</div>${sl.error?`<div class="err">${esc(sl.error)}</div>`:''}`;
+}
+function sig(kind,id){ const sl = slotOf(kind,id)||{}; const it = kind==='char'?S.p.characters.find(c=>c.id===id):kind==='loc'?S.p.locations.find(c=>c.id===id):null;
+  return JSON.stringify([sl.status, sl.selected, (sl.takes||[]).length, sl.error, sl.jobid, (sl.takes||[]).map(t=>t.file), it&&it.approved]); }
+async function selectTake(kind,id,i){ await api('POST',`/api/projects/${S.p.id}/select/${kind}/${id}`,{take:i}); await refresh(); }
+
+/* live update: only touch status/media blocks so forms being edited are not wiped */
+function liveUpdate(old){
+  document.querySelectorAll('[data-slot]').forEach(el => {
+    const [kind,id] = el.dataset.slot.split('|');
+    const s = sig(kind,id);
+    if (el.dataset.sig !== s){ el.dataset.sig = s; el.innerHTML = slotHTML(kind,id) + (el.dataset.extra ? window[el.dataset.extra](kind,id) : ''); }
+  });
+  document.querySelectorAll('[data-live]').forEach(el => { const h = window[el.dataset.live](); if (el._last !== h){ el._last = h; el.innerHTML = h; } });
+  const p = S.p;
+  if (S.tab===2 && !S.dirty[2] && (old.characters.length!==p.characters.length || old.locations.length!==p.locations.length)) renderTab();
+  if (S.tab===3 && !S.dirty[3] && old.shots.length!==p.shots.length) renderTab();
+  if (S.tab===1 && old.parse.bible.status!==p.parse.bible.status && p.parse.bible.status==='done'){ S.tab=2; renderTab(); }
+  if (S.tab===4 && old.shots.length!==p.shots.length) renderTab();
+}
+
+/* ---------------------------------------------------------------- tabs */
+const TABS = ['','1 · Kịch bản','2 · Nhân vật & bối cảnh','3 · Shot list','4 · Sản xuất','5 · Xuất phim'];
+function renderTab(){
+  const p = S.p;
+  if (!p){ $('#main').innerHTML = tab1(); return; }
+  const steps = TABS.slice(1).map((t,i)=>`<button class="${S.tab===i+1?'on':''} ${p.stage<i+1?'lock':''}" onclick="goTab(${i+1})">${t}</button>`).join('');
+  $('#main').innerHTML = `<div class="row" style="justify-content:space-between"><h2 style="margin:0 0 10px">${esc(p.title)}</h2>
+    <button class="sm" onclick="showLog()">Nhật ký</button></div><div class="steps">${steps}</div><div id="tab"></div>`;
+  $('#tab').innerHTML = [null,tab1,tab2,tab3,tab4,tab5][S.tab]();
+  document.querySelectorAll('[data-slot]').forEach(el => { const [k,i]=el.dataset.slot.split('|'); el.dataset.sig = sig(k,i); });
+  if (S.tab===2) document.querySelectorAll('#tab input,#tab textarea,#tab select').forEach(e=>e.addEventListener('input',()=>S.dirty[2]=true));
+  if (S.tab===3) document.querySelectorAll('#tab input,#tab textarea,#tab select').forEach(e=>e.addEventListener('input',()=>S.dirty[3]=true));
+}
+function goTab(n){
+  if ((S.tab===2&&S.dirty[2]) || (S.tab===3&&S.dirty[3])){ if(!confirm('Có thay đổi chưa lưu. Bỏ qua thay đổi?')) return; }
+  S.dirty={2:false,3:false}; S.tab=n; renderTab();
+}
+function showLog(){ modal(`<h3>Nhật ký</h3><div class="log">${S.p.log.slice().reverse().map(esc).join('<br>')||'Trống'}</div><div style="margin-top:10px"><button onclick="closeModal()">Đóng</button></div>`); }
+
+/* ---------- tab 1: script */
+function tab1(){
+  const p = S.p;
+  return `<div class="card">
+    <label>Tiêu đề phim</label>
+    <input id="t_title" value="${esc(p?p.title:'')}" placeholder="She Missed the Last Train on Christmas Eve — Then a Diner Cook Invited Her Home">
+    <label>Kịch bản (có dòng SCENE / CẢNH / INT. / EXT. để tool tách cảnh)</label>
+    <textarea id="t_script" rows="22" placeholder="SCENE 1 — TRAIN PLATFORM — NIGHT&#10;EMMA: ...&#10;JOE: ...">${esc(p?p.script:'')}</textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="pri" onclick="startParse()">${p&&p.characters.length?'Lưu & phân tích lại nhân vật':'Phân tích kịch bản'}</button>
+      ${p?`<button onclick="saveScript()">Chỉ lưu</button><button onclick="delProject()" style="margin-left:auto">Xóa dự án</button>`:''}
+    </div>
+    ${p?`<div data-live="liveBible" style="margin-top:10px">${liveBible()}</div>`:''}
+  </div>`;
+}
+function liveBible(){ const b = S.p.parse.bible; return b.status==='idle'?'':`Phân tích nhân vật & bối cảnh: ${badge(b.status)} ${b.error?`<div class="err">${esc(b.error)}</div>`:''}${b.status==='running'?' <span class="muted">Muse đang đọc kịch bản, 1–3 phút…</span>':''}`; }
+async function saveScript(){ await api('PUT',`/api/projects/${S.p.id}/script`,{title:$('#t_title').value, script:$('#t_script').value}); await refresh(); loadProjects(); }
+async function startParse(){
+  const title = $('#t_title').value.trim(), script = $('#t_script').value.trim();
+  if (!title || !script) return alert('Cần tiêu đề và kịch bản');
+  if (!S.p){ const p = await api('POST','/api/projects',{title,script}); S.p = p; }
+  else {
+    if (S.p.characters.length && !confirm('Phân tích lại sẽ thay toàn bộ nhân vật/bối cảnh hiện có. Tiếp tục?')) return;
+    await api('PUT',`/api/projects/${S.p.id}/script`,{title,script});
+  }
+  await api('POST',`/api/projects/${S.p.id}/parse_bible`);
+  await openProject(S.p.id, 1);
+}
+async function delProject(){ if(!confirm('Xóa dự án và toàn bộ file?')) return; await api('DELETE','/api/projects/'+S.p.id); S.p=null; renderTab(); loadProjects(); }
+
+/* ---------- tab 2: bible */
+function tab2(){
+  const p = S.p;
+  if (!p.characters.length) return `<div class="card">Chưa có nhân vật. Quay lại bước 1 để phân tích kịch bản. ${liveBible()}</div>`;
+  const allOk = p.characters.every(c=>c.approved) && p.locations.every(l=>l.approved);
+  return `<div class="sticky row">
+      <button class="ok" onclick="saveBible()">💾 Lưu thay đổi</button>
+      <button onclick="genMissing()">Tạo tất cả ảnh còn thiếu</button>
+      <span class="muted">Duyệt ✓ từng nhân vật và bối cảnh, rồi sang bước 3.</span>
+      <button class="pri" style="margin-left:auto" ${allOk?'':'disabled'} onclick="toShots()">Tiếp: chia shot list →</button>
+    </div>
+    <h3>Nhân vật (${p.characters.length})</h3>
+    <div class="grid2">${p.characters.map(charCard).join('')}</div>
+    <h3>Bối cảnh (${p.locations.length})</h3>
+    <div class="grid2">${p.locations.map(locCard).join('')}</div>
+    <button class="sm" onclick="addItem('loc')">＋ Thêm bối cảnh</button> <button class="sm" onclick="addItem('char')">＋ Thêm nhân vật</button>`;
+}
+function refButtons(kind,id){
+  const it = kind==='char'?S.p.characters.find(c=>c.id===id):S.p.locations.find(l=>l.id===id);
+  const has = it.ref.selected!=null;
+  return `<div class="row" style="margin-top:8px">
+    <button class="sm" onclick="genRef('${kind}','${id}')">${it.ref.takes.length?'Tạo lại':'Tạo ảnh'}</button>
+    <button class="sm" onclick="editRefPrompt('${kind}','${id}')">Sửa prompt</button>
+    <label class="btn sm" style="margin:0;color:var(--ink);font-size:12px;padding:4px 8px">Tải ảnh của tôi<input type="file" accept="image/*" hidden onchange="uploadRef('${kind}','${id}',this.files[0])"></label>
+    <button class="sm ${it.approved?'ok':''}" ${has?'':'disabled'} onclick="approveRef('${kind}','${id}',${!it.approved})">${it.approved?'✓ Đã duyệt':'Duyệt ✓'}</button>
+  </div>`;
+}
+window.refButtons = refButtons;
+function charCard(c){
+  return `<div class="card ${c.approved?'approved':''}" data-item="char" data-id="${c.id}">
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+    <div>
+      <div class="row"><input data-f="name" value="${esc(c.name)}" style="flex:1;font-weight:600"><button class="sm" onclick="this.closest('.card').remove();S.dirty[2]=true">✕</button></div>
+      <div class="row"><input data-f="age" value="${esc(c.age??'')}" placeholder="tuổi" style="width:70px"><input data-f="gender" value="${esc(c.gender)}" placeholder="man/woman" style="width:110px"></div>
+      <label>Ngoại hình (mặt, mắt, tóc, dáng, đặc điểm nhận dạng)</label><textarea data-f="appearance" rows="4">${esc(c.appearance)}</textarea>
+      <label>Giọng nói</label><input data-f="voice" value="${esc(c.voice)}">
+      <label>Trang phục theo ngày</label>
+      <div class="outfits">${(c.outfits||[]).map(outfitRow).join('')}</div>
+      <button class="sm" onclick="this.previousElementSibling.insertAdjacentHTML('beforeend', outfitRow({id:'o'+Date.now()%100000,label:'',description:''}));S.dirty[2]=true">＋ Trang phục</button>
+      <div class="muted" style="font-size:11px;margin-top:6px">Ảnh tham chiếu dùng trang phục đầu tiên.</div>
+    </div>
+    <div data-slot="char|${c.id}" data-extra="refButtons">${slotHTML('char',c.id)}${refButtons('char',c.id)}</div>
+   </div></div>`;
+}
+function outfitRow(o){ return `<div class="row outfit" data-oid="${esc(o.id)}" style="margin-bottom:4px"><input data-o="label" value="${esc(o.label)}" placeholder="cảnh/ngày" style="width:100px"><input data-o="description" value="${esc(o.description)}" placeholder="quần áo cụ thể" style="flex:1"><button class="sm" onclick="this.parentElement.remove();S.dirty[2]=true">✕</button></div>`; }
+function locCard(l){
+  return `<div class="card ${l.approved?'approved':''}" data-item="loc" data-id="${l.id}">
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+    <div>
+      <div class="row"><input data-f="name" value="${esc(l.name)}" style="flex:1;font-weight:600"><button class="sm" onclick="this.closest('.card').remove();S.dirty[2]=true">✕</button></div>
+      <label>Mô tả hình ảnh</label><textarea data-f="description" rows="5">${esc(l.description)}</textarea>
+      <label>Thời điểm</label><input data-f="time_of_day" value="${esc(l.time_of_day)}">
+    </div>
+    <div data-slot="loc|${l.id}" data-extra="refButtons">${slotHTML('loc',l.id)}${refButtons('loc',l.id)}</div>
+   </div></div>`;
+}
+function collectBible(){
+  const out = {characters:[], locations:[]};
+  document.querySelectorAll('[data-item]').forEach(card => {
+    const o = {id:card.dataset.id};
+    card.querySelectorAll('[data-f]').forEach(e => o[e.dataset.f] = e.value);
+    if (card.dataset.item==='char'){
+      o.age = o.age ? (+o.age || o.age) : null;
+      o.outfits = [...card.querySelectorAll('.outfit')].map(r => ({id:r.dataset.oid, label:r.querySelector('[data-o=label]').value, description:r.querySelector('[data-o=description]').value})).filter(x=>x.description.trim());
+      out.characters.push(o);
+    } else out.locations.push(o);
+  });
+  return out;
+}
+async function saveBible(){ await api('PUT',`/api/projects/${S.p.id}/bible`, collectBible()); S.dirty[2]=false; await refresh(); renderTab(); }
+async function ensureSaved(){ if (S.dirty[2]) await saveBible(); }
+async function genRef(kind,id){ await ensureSaved(); await api('POST',`/api/projects/${S.p.id}/refs/${kind}/${id}/generate`,{}); await refresh(); }
+async function genMissing(){ await ensureSaved(); const r = await api('POST',`/api/projects/${S.p.id}/refs/generate_missing`); await refresh(); if(!r.queued) alert('Không còn ảnh nào thiếu.'); }
+async function uploadRef(kind,id,file){ if(!file) return; await ensureSaved(); await api('POST',`/api/projects/${S.p.id}/refs/${kind}/${id}/upload`,undefined,file); await refresh(); }
+async function approveRef(kind,id,v){ await ensureSaved(); await api('POST',`/api/projects/${S.p.id}/approve/${kind}/${id}`,{approved:v}); await refresh(); renderTab(); }
+async function editRefPrompt(kind,id){
+  await ensureSaved();
+  const r = await api('GET',`/api/projects/${S.p.id}/refs/${kind}/${id}/prompt`);
+  modal(`<h3>Prompt ảnh tham chiếu</h3><label>Prompt tự động</label><pre class="p">${esc(r.auto)}</pre>
+   <label>Prompt của bạn (để trống = dùng prompt tự động)</label><textarea id="ov" rows="7">${esc(r.override||r.auto)}</textarea>
+   <div class="row" style="margin-top:10px"><button class="pri" onclick="saveRefPrompt('${kind}','${id}',true)">Lưu & tạo lại</button><button onclick="saveRefPrompt('${kind}','${id}',false)">Chỉ lưu</button><button onclick="$('#ov').value=''">Xóa (dùng tự động)</button><button onclick="closeModal()">Đóng</button></div>`);
+}
+async function saveRefPrompt(kind,id,run){
+  const v = $('#ov').value.trim();
+  if (run) await api('POST',`/api/projects/${S.p.id}/refs/${kind}/${id}/generate`,{prompt_override:v});
+  else await api('PUT',`/api/projects/${S.p.id}/refs/${kind}/${id}/override`,{prompt_override:v});
+  closeModal(); await refresh();
+}
+function addItem(kind){
+  const id = (kind==='char'?'char':'loc')+'-'+Date.now()%100000;
+  const html = kind==='char' ? charCard({id,name:'Nhân vật mới',age:'',gender:'',appearance:'',voice:'',outfits:[],approved:false,ref:{takes:[],status:'idle'}})
+                             : locCard({id,name:'Bối cảnh mới',description:'',time_of_day:'',approved:false,ref:{takes:[],status:'idle'}});
+  const grids = document.querySelectorAll('#tab .grid2'); grids[kind==='char'?0:1].insertAdjacentHTML('beforeend', html);
+  S.dirty[2]=true; alert('Nhập thông tin rồi bấm Lưu thay đổi trước khi tạo ảnh.');
+}
+async function toShots(){
+  await ensureSaved();
+  if (!S.p.shots.length && !S.p.parse.scenes.length) await api('POST',`/api/projects/${S.p.id}/parse_shots`);
+  await refresh(); S.tab = 3; renderTab();
+}
+async function reparseShots(){
+  if (!confirm('Chia lại shot list từ đầu? Toàn bộ shot list hiện tại và các clip đã gắn với nó sẽ bị thay.')) return;
+  await api('POST',`/api/projects/${S.p.id}/parse_shots`); S.dirty[3]=false; await refresh(); renderTab();
+}
+
+/* ---------- tab 3: shot list */
+function liveScenes(){
+  const sc = S.p.parse.scenes;
+  if (!sc.length) return '';
+  const done = sc.filter(s=>s.status==='done').length;
+  return `<div class="card"><b>Chia shot theo cảnh: ${done}/${sc.length}</b>
+   <div class="prog" style="margin:6px 0"><i style="width:${100*done/sc.length}%"></i></div>
+   ${sc.map((s,i)=>s.status==='done'?'':`<div class="row" style="font-size:12px">Cảnh ${i+1}: ${esc(s.title)} ${badge(s.status)} ${s.error?`<span class="err">${esc(s.error)}</span>`:''} ${s.status==='error'?`<button class="sm" onclick="api('POST','/api/projects/${S.p.id}/parse_scene/${i}').then(refresh)">Thử lại</button>`:''}</div>`).join('')}</div>`;
+}
+window.liveScenes = liveScenes;
+function tab3(){
+  const p = S.p;
+  let html = `<div class="sticky row">
+     <button class="ok" onclick="saveShots()">💾 Lưu shot list</button>
+     <span class="muted">${p.shots.length} shot · khoảng ${Math.round(p.shots.filter(s=>!s.skip).length*10/60)} phút</span>
+     <button class="sm" onclick="reparseShots()">Chia lại từ đầu</button>
+     <button class="pri" style="margin-left:auto" ${p.shots.length?'':'disabled'} onclick="startProduce()">Bắt đầu sản xuất →</button>
+   </div><div data-live="liveScenes">${liveScenes()}</div><div id="shotlist">`;
+  let cur = null;
+  p.shots.forEach(s => { if (s.scene!==cur){ cur=s.scene; html += `<div class="scene-h">Cảnh ${s.scene+1}: ${esc(s.scene_title)}</div>`; } html += shotRow(s); });
+  return html + `</div><button class="sm" onclick="addShot(null)">＋ Thêm shot cuối</button>`;
+}
+function shotRow(s){
+  const p = S.p;
+  const locOpts = `<option value="">—</option>` + p.locations.map(l=>`<option value="${l.id}" ${l.id===s.location?'selected':''}>${esc(l.name)}</option>`).join('');
+  const chars = p.characters.map(c => { const e = s.characters.find(x=>x.id===c.id);
+    return `<label class="c"><input type="checkbox" data-cid="${c.id}" ${e?'checked':''}>${esc(c.name)}
+      <select data-outfit="${c.id}">${(c.outfits||[]).map(o=>`<option value="${o.id}" ${e&&e.outfit===o.id?'selected':''}>${esc(o.label||o.id)}</option>`).join('')}</select></label>`; }).join('');
+  return `<div class="card shot" data-sid="${s.id}" data-scene="${s.scene}" data-stitle="${esc(s.scene_title)}">
+    <div class="row"><b>${s.id}</b>
+      <label class="c" style="margin:0;color:var(--ink)"><input type="checkbox" data-k="skip" style="width:auto" ${s.skip?'checked':''}> Bỏ qua</label>
+      <span style="margin-left:auto"></span>
+      <button class="sm" onclick="moveShot(this,-1)">↑</button><button class="sm" onclick="moveShot(this,1)">↓</button>
+      <button class="sm" onclick="addShot(this)">＋ sau</button>
+      <button class="sm" onclick="viewPrompts('${s.id}')">Xem prompt</button>
+      <button class="sm" onclick="this.closest('.shot').remove();S.dirty[3]=true">✕</button></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div><label>Bối cảnh</label><select data-k="location">${locOpts}</select></div>
+      <div><label>Góc máy</label><input data-k="camera" value="${esc(s.camera)}"></div>
+    </div>
+    <label>Nhân vật trong khung hình</label><div class="chars">${chars}</div>
+    <label>Hành động</label><textarea data-k="action" rows="2">${esc(s.action)}</textarea>
+    <label>Thoại (tối đa ~2 câu / shot)</label><div class="dlg">${s.dialogue.map(dlgRow).join('')}</div>
+    <button class="sm" onclick="this.previousElementSibling.insertAdjacentHTML('beforeend', dlgRow({speaker:'',emotion:'',line:''}));S.dirty[3]=true">＋ Câu thoại</button>
+    <label>Âm thanh nền</label><input data-k="sound" value="${esc(s.sound)}">
+  </div>`;
+}
+function dlgRow(d){
+  const opts = `<option value="">—</option>` + S.p.characters.map(c=>`<option value="${c.id}" ${c.id===d.speaker?'selected':''}>${esc(c.name)}</option>`).join('');
+  return `<div class="dl"><select data-d="speaker">${opts}</select><input data-d="emotion" value="${esc(d.emotion)}" placeholder="cảm xúc"><input data-d="line" value="${esc(d.line)}" placeholder="câu thoại"><button class="sm" onclick="this.parentElement.remove();S.dirty[3]=true">✕</button></div>`;
+}
+function collectShots(){
+  return [...document.querySelectorAll('#shotlist .shot')].map(el => {
+    const o = {id: el.dataset.sid.startsWith('new')?null:el.dataset.sid, scene:+el.dataset.scene, scene_title:el.dataset.stitle};
+    el.querySelectorAll('[data-k]').forEach(e => o[e.dataset.k] = e.type==='checkbox' ? e.checked : e.value);
+    o.characters = [...el.querySelectorAll('[data-cid]')].filter(e=>e.checked).map(e => ({id:e.dataset.cid, outfit:(el.querySelector(`[data-outfit="${e.dataset.cid}"]`)||{}).value||''}));
+    o.dialogue = [...el.querySelectorAll('.dl')].map(r => ({speaker:r.querySelector('[data-d=speaker]').value, emotion:r.querySelector('[data-d=emotion]').value, line:r.querySelector('[data-d=line]').value})).filter(d=>d.line.trim());
+    return o;
+  });
+}
+async function saveShots(){ await api('PUT',`/api/projects/${S.p.id}/shots`,{shots:collectShots()}); S.dirty[3]=false; await refresh(); renderTab(); }
+function moveShot(btn,d){ const el = btn.closest('.shot'); if(d<0 && el.previousElementSibling && el.previousElementSibling.classList.contains('shot')) el.parentElement.insertBefore(el, el.previousElementSibling); else if(d>0 && el.nextElementSibling && el.nextElementSibling.classList.contains('shot')) el.parentElement.insertBefore(el.nextElementSibling, el); S.dirty[3]=true; }
+function addShot(btn){
+  const ref = btn ? btn.closest('.shot') : null;
+  const s = {id:'new'+Date.now(), scene: ref?+ref.dataset.scene:(S.p.shots.length?S.p.shots[S.p.shots.length-1].scene:0), scene_title: ref?ref.dataset.stitle:'', location:'', characters:[], camera:'', action:'', dialogue:[], sound:'', skip:false};
+  const html = shotRow(s);
+  if (ref) ref.insertAdjacentHTML('afterend', html); else $('#shotlist').insertAdjacentHTML('beforeend', html);
+  S.dirty[3]=true;
+}
+async function viewPrompts(sid){
+  if (sid.startsWith('new')){ await saveShots(); return alert('Đã lưu shot list. Bấm Xem prompt lại.'); }
+  if (S.dirty[3]) await saveShots();
+  const r = await api('GET',`/api/projects/${S.p.id}/shots/${sid}/prompts`);
+  const kf = S.settings.use_keyframe;
+  modal(`<h3>Prompt của shot ${sid}</h3>
+   ${kf?`<label>Khung hình đầu: prompt tự động (ảnh gửi kèm: ${r.keyframe.inputs.join(', ')||'không'})</label><pre class="p">${esc(r.keyframe.auto)}</pre>
+   <label>Prompt khung hình của bạn (để trống = tự động)</label><textarea id="ovk" rows="5">${esc(r.keyframe.override)}</textarea>`:''}
+   <label>Video: prompt tự động (ảnh gửi kèm: ${r.video.inputs.join(', ')||'không'})</label><pre class="p">${esc(r.video.auto)}</pre>
+   <label>Prompt video của bạn (để trống = tự động)</label><textarea id="ovv" rows="5">${esc(r.video.override)}</textarea>
+   <div class="muted" style="font-size:12px">Prompt tự viết vẫn dùng ảnh tham chiếu ở trên. Chỉ nhắc tới image_N có trong danh sách ảnh gửi kèm.</div>
+   <div class="row" style="margin-top:10px"><button class="pri" onclick="saveOverride('${sid}',false)">Lưu</button>
+   ${S.tab===4?`<button class="ok" onclick="saveOverride('${sid}',true)">Lưu & làm lại</button>`:''}<button onclick="closeModal()">Đóng</button></div>`);
+}
+async function saveOverride(sid, run){
+  const body = {video: $('#ovv').value.trim()}; if ($('#ovk')) body.keyframe = $('#ovk').value.trim();
+  await api('PUT',`/api/projects/${S.p.id}/shots/${sid}/override`, body);
+  closeModal();
+  if (run){ const stage = ($('#ovk') && body.keyframe !== undefined && S.settings.use_keyframe && confirm('Làm lại cả khung hình đầu? (Hủy = chỉ làm lại video)')) ? 'keyframe' : 'video'; await api('POST',`/api/projects/${S.p.id}/shots/${sid}/retake`,{stage}); }
+  await refresh();
+}
+async function startProduce(){
+  if (S.dirty[3]) await saveShots();
+  const n = S.p.shots.filter(s=>!s.skip && s.video.selected==null).length;
+  if (!confirm(`Sản xuất ${n} shot. Gói Muse miễn phí: mỗi video tốn khoảng 2–3% hạn mức tuần, mỗi khung hình đầu 0–1%. Khi hết hạn mức tool sẽ tự dừng và chạy tiếp tuần sau. Bắt đầu?`)) return;
+  const r = await api('POST',`/api/projects/${S.p.id}/produce`);
+  await refresh(); S.tab = 4; renderTab();
+}
+
+/* ---------- tab 4: production */
+let FILTER = 'all';
+function liveProd(){
+  const sh = S.p.shots.filter(s=>!s.skip);
+  const done = sh.filter(s=>s.video.selected!=null).length;
+  const run = sh.filter(s=>['queued','running'].includes(s.video.status)||['queued','running'].includes(s.keyframe.status)).length;
+  const err = sh.filter(s=>s.video.status==='error'||s.keyframe.status==='error').length;
+  const wq = sh.filter(s=>s.video.status==='waiting_quota'||s.keyframe.status==='waiting_quota').length;
+  return `<b>${done}/${sh.length} shot đã có video</b> · đang chạy/chờ: ${run} · lỗi: ${err}${wq?` · chờ hạn mức: ${wq}`:''}
+   <div class="prog" style="margin-top:6px"><i style="width:${sh.length?100*done/sh.length:0}%"></i></div>`;
+}
+window.liveProd = liveProd;
+function shotActions(kind,sid){ return ''; }
+window.shotActions = shotActions;
+function tab4(){
+  const p = S.p, kf = S.settings.use_keyframe;
+  const shots = p.shots.filter(s => FILTER==='all' || (FILTER==='todo' && s.video.selected==null && !s.skip) || (FILTER==='err' && (s.video.status==='error'||s.keyframe.status==='error')));
+  return `<div class="sticky">
+    <div class="row"><button class="pri" onclick="api('POST','/api/projects/${p.id}/produce').then(r=>{alert('Đã xếp hàng '+r.queued+' shot');refresh()})">Sản xuất các shot còn thiếu</button>
+    <select onchange="FILTER=this.value;renderTab()" style="width:auto"><option value="all" ${FILTER==='all'?'selected':''}>Tất cả</option><option value="todo" ${FILTER==='todo'?'selected':''}>Chưa xong</option><option value="err" ${FILTER==='err'?'selected':''}>Lỗi</option></select>
+    <button style="margin-left:auto" class="ok" onclick="goTab(5)">Tiếp: ghép phim →</button></div>
+    <div data-live="liveProd" style="margin-top:8px">${liveProd()}</div></div>
+   <div class="grid3">${shots.map(s => `<div class="card shot" style="${s.skip?'opacity:.5':''}">
+     <div class="row"><b>${s.id}</b><span class="muted">Cảnh ${s.scene+1}</span>
+       <label class="c" style="margin:0 0 0 auto;color:var(--ink)"><input type="checkbox" style="width:auto" ${s.skip?'checked':''} onchange="patchShot('${s.id}',{skip:this.checked})"> Bỏ qua</label></div>
+     <div class="muted" style="font-size:12px;min-height:34px">${esc(s.action).slice(0,110)}${s.dialogue.length?'<br>💬 '+s.dialogue.map(d=>esc(d.line)).join(' / '):''}</div>
+     ${kf?`<details ${s.keyframe.status==='error'?'open':''}><summary style="font-size:12px;cursor:pointer">Khung hình đầu ${badge(s.keyframe.status)}</summary><div data-slot="keyframe|${s.id}">${slotHTML('keyframe',s.id)}</div></details>`:''}
+     <div data-slot="video|${s.id}" style="margin-top:6px">${slotHTML('video',s.id)}</div>
+     <div class="row" style="margin-top:8px">
+       ${kf?`<button class="sm" onclick="retake('${s.id}','keyframe')">Làm lại khung hình</button>`:''}
+       <button class="sm" onclick="retake('${s.id}','video')">Làm lại video</button>
+       <button class="sm" onclick="viewPrompts('${s.id}')">Sửa prompt</button>
+       ${[...s.video.takes, ...s.keyframe.takes].some(t=>!t.file)?`<button class="sm" onclick="api('POST','/api/projects/${p.id}/shots/${s.id}/redownload').then(refresh)">Tải lại file</button>`:''}
+     </div>
+     <div class="row" style="margin-top:6px;font-size:12px">Cắt đầu <input type="number" step="0.1" min="0" value="${s.trim_start||0}" style="width:64px" onchange="patchShot('${s.id}',{trim_start:+this.value})">s
+       · cắt cuối <input type="number" step="0.1" min="0" value="${s.trim_end||0}" style="width:64px" onchange="patchShot('${s.id}',{trim_end:+this.value})">s</div>
+   </div>`).join('')}</div>`;
+}
+async function retake(sid, stage){
+  let then_video = true;
+  if (stage==='keyframe') then_video = confirm('Sau khi có khung hình mới, tự làm lại video luôn? (Hủy = chỉ làm khung hình)');
+  const r = await api('POST',`/api/projects/${S.p.id}/shots/${sid}/retake`,{stage, then_video});
+  if (r.message) alert(r.message);
+  await refresh();
+}
+async function patchShot(sid, body){ await api('PUT',`/api/projects/${S.p.id}/shots/${sid}`, body); await refresh(); }
+
+/* ---------- tab 5: export */
+function liveExport(){
+  const e = S.p.export;
+  return `${badge(e.status)} ${esc(e.progress||'')} ${e.error?`<div class="err">${esc(e.error)}</div>`:''}
+   ${e.status==='done'&&e.file?`<video src="${mediaURL(e.file)}?v=${encodeURIComponent(e.progress||'')}" controls style="width:100%;max-width:900px;margin-top:10px;border-radius:8px"></video>
+   <div style="margin-top:6px"><a class="btn" href="${mediaURL(e.file)}" download="${esc(S.p.id)}.mp4">⬇ Tải phim MP4</a></div>`:''}`;
+}
+window.liveExport = liveExport;
+function tab5(){
+  const p = S.p, sh = p.shots.filter(s=>!s.skip);
+  const missing = sh.filter(s=>s.video.selected==null);
+  return `<div class="card">
+   <p><b>${sh.length - missing.length}/${sh.length}</b> shot có video. ${missing.length?`<span class="err">Thiếu: ${missing.map(s=>s.id).join(', ')}. Những shot này sẽ bị bỏ qua khi ghép.</span>`:''}</p>
+   <label>Nhạc nền (tùy chọn): ${p.export.music?`<b>${esc(p.export.music)}</b> <button class="sm" onclick="api('POST','/api/projects/${p.id}/export',{remove_music:true}).then(()=>api('GET','/api/projects/${p.id}')).then(x=>{S.p=x;renderTab()})">Bỏ nhạc</button>`:'chưa có'}</label>
+   <input type="file" accept="audio/*" onchange="uploadMusic(this.files[0])" style="width:auto">
+   <label>Âm lượng nhạc nền: <span id="vv">${p.export.music_volume}</span></label>
+   <input id="vol" type="range" min="0" max="0.6" step="0.01" value="${p.export.music_volume}" oninput="$('#vv').textContent=this.value" style="width:240px">
+   <div class="row" style="margin-top:12px"><button class="pri" onclick="doExport()">🎞 Ghép phim</button></div>
+   <div data-live="liveExport" style="margin-top:12px">${liveExport()}</div>
+  </div>`;
+}
+async function uploadMusic(f){ if(!f) return; await api('POST',`/api/projects/${S.p.id}/music`,undefined,f); await refresh(); renderTab(); }
+async function doExport(){ await api('POST',`/api/projects/${S.p.id}/export`,{music_volume:+$('#vol').value}); await refresh(); }
+
+/* ---------------------------------------------------------------- loops */
+function busy(){
+  const p = S.p; if(!p) return false;
+  const act = x => x && ['queued','running'].includes(x.status);
+  return act(p.parse.bible) || p.parse.scenes.some(act) || p.characters.some(c=>act(c.ref)) || p.locations.some(l=>act(l.ref))
+    || p.shots.some(s=>act(s.keyframe)||act(s.video)) || p.export.status==='running';
+}
+let tick = 0;
+setInterval(async () => {
+  tick++;
+  try {
+    if (S.p && (busy() || tick % 5 === 0)) {
+      await refresh();
+    }
+    if (tick % 2 === 0) loadStatus();
+    if (tick % 20 === 0) { loadQuota(); loadProjects(); }
+  } catch(e) {}
+}, 3000);
+(async () => { await loadSettings(); loadQuota(); loadStatus(); await loadProjects(); renderTab(); })();
+</script>
+</body>
+</html>
